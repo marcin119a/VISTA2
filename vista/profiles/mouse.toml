@@ -1,0 +1,22 @@
+# Callers are assigned disjoint SVLEN ranges: min_svlen is inclusive and
+# max_svlen is exclusive. Omit max_svlen for an open-ended range.
+name = "mouse"
+
+[[callers]]
+name = "lumpy"
+min_svlen = 50
+max_svlen = 100
+
+[[callers]]
+name = "manta"
+min_svlen = 100
+max_svlen = 500
+
+[[callers]]
+name = "clever"
+min_svlen = 500
+max_svlen = 1000
+
+[[callers]]
+name = "popdel"
+min_svlen = 1000

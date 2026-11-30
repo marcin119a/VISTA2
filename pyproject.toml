@@ -11,6 +11,7 @@ requires-python = ">=3.8"
 dependencies = [
     "PyVCF",
     "matplotlib",
+    "tomli; python_version < '3.11'",
 ]
 
 [project.optional-dependencies]
@@ -25,6 +26,9 @@ test = [
 # Until the legacy scripts are folded into the package, run from the repo root
 # (the CLI still calls scripts/*.py by relative path).
 packages = ["vista"]
+
+[tool.setuptools.package-data]
+vista = ["profiles/*.toml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

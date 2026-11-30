@@ -1,0 +1,22 @@
+# Callers are assigned disjoint SVLEN ranges: min_svlen is inclusive and
+# max_svlen is exclusive. Omit max_svlen for an open-ended range.
+name = "human"
+
+[[callers]]
+name = "octopus"
+min_svlen = 50
+max_svlen = 100
+
+[[callers]]
+name = "manta"
+min_svlen = 100
+max_svlen = 500
+
+[[callers]]
+name = "delly"
+min_svlen = 500
+max_svlen = 1000
+
+[[callers]]
+name = "genomestrip"
+min_svlen = 1000
