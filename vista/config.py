@@ -110,7 +110,7 @@ def load_profile(ref: str | Path) -> Profile:
     if not path.suffix and not path.exists():
         path = PROFILES_DIR / f"{ref}.toml"
     if not path.is_file():
-        bundled = ", ".join(sorted(p.stem for p in PROFILES_DIR.glob("*.toml")))
+        bundled = ", ".join(bundled_profile_names())
         raise ConfigError(f"profile '{ref}' not found (bundled profiles: {bundled})")
     try:
         with path.open("rb") as handle:
@@ -118,3 +118,7 @@ def load_profile(ref: str | Path) -> Profile:
     except tomllib.TOMLDecodeError as exc:
         raise ConfigError(f"{path}: invalid TOML: {exc}") from exc
     return parse_profile(data)
+
+
+def bundled_profile_names() -> list[str]:
+    return sorted(p.stem for p in PROFILES_DIR.glob("*.toml"))

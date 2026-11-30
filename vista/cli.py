@@ -1,74 +1,64 @@
+"""Command-line interface: python -m vista."""
+
+from __future__ import annotations
+
 import argparse
-import subprocess
+from collections.abc import Sequence
 
-#AUTHOR: SEUNGMO LEE
+from vista.config import bundled_profile_names, load_profile
+from vista.pipeline import resolve_inputs, run
 
-def filter_vcfs_by_name(inputs, names):
-    filtered_vcfs = []
-    for name in names:
-        matching_vcfs = [vcf for vcf in inputs if name in vcf]
-        if not matching_vcfs:
-            raise ValueError(f"No VCF file found with '{name}' in the name.")
-        filtered_vcfs.extend(matching_vcfs)
-    return filtered_vcfs
+DESCRIPTION = """\
+Merge structural-variant VCFs from several callers into one, using a profile that says
+which caller contributes which SVLEN range.
 
-def merge_vcfs(inputs, sample, output_folder):
-    if sample == "mouse" or sample == "human":
-        script = "scripts/vista_merge.py"
-    else:
-        raise ValueError("Invalid sample type. Use 'mouse' or 'human'.")
-
-    cmd = ["python", script, f"{output_folder}/VISTA.vcf"] + inputs
-    subprocess.run(cmd, check=True)
-    
-    
-def analyze_vcfs(gold_ref, threshold, output_folder):
-    output_file = f"{output_folder}/modified_VISTA_{threshold}.vcf"
-
-    compare_cmd = ["python", "scripts/compare_script.py", str(threshold), f"{output_folder}/VISTA.vcf" , gold_ref, output_file]
-    subprocess.run(compare_cmd, check=True)
-
-    print(f"Comparison for {threshold} completed. Output file: {output_file}")
-
-    record = f"{output_folder}/summary.txt"
-    summarize_cmd = ["python", "scripts/summarize2.py", output_file, gold_ref, record]
-    subprocess.run(summarize_cmd, check=True)
-
-    print(f"Summarization for {threshold} completed. Summary output file: {record}")
+examples:
+  python -m vista -s human -o results -i manta_HG002.vcf delly_HG002.vcf \\
+      genomestrip_HG002.vcf octopus_HG002.vcf
+  python -m vista --profile my_profile.toml -o results -i gridss=a.vcf sniffles=b.vcf
+"""
 
 
-def vista(args):
-    if len(args.inputs) < 4:
-        raise ValueError("At least 4 VCF files are required for -inputs.")
-    
-    if args.sample == "human":
-        vcf_names_to_filter = ["octopus", "manta", "delly", "genomestrip"]
-        filtered_vcfs = filter_vcfs_by_name(args.inputs, vcf_names_to_filter)
-    else:
-        vcf_names_to_filter = ["lumpy", "manta", "clever", "popdel"]
-        filtered_vcfs = filter_vcfs_by_name(args.inputs, vcf_names_to_filter)        
-
-    merge_vcfs(filtered_vcfs, args.sample, args.output)
-
-    if args.analysis:
-        if not args.gold or not args.threshold:
-            raise ValueError("Missing Gold Standard or threshold number!")
-        analyze_vcfs(args.gold, args.threshold, args.output)
-        
-def build_parser():
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Run VISTA \n Command: python -m vista -i [MANTA VCF] [LUMPY VCF] [DELLY VCF] [GENOMESTRIP VCF] [CLEVER VCF] [POPDEL VCF] [OCTOPUS VCF] -s [mouse or human] -o [output folder]\n Note: Input files' tool names should be all in lowercase",
-        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
+        prog="python -m vista",
+        description=DESCRIPTION,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-
-    parser.add_argument("-i", "--inputs", nargs="+", required=True, help="Input VCF files")
-    parser.add_argument("-s", "--sample", required=True, choices=["mouse", "human"], help="Sample type")
-    parser.add_argument("-o", "--output", required=True, help="Output folder path")
-    parser.add_argument("-g", "--gold", help="Input gold standard VCF")
-    parser.add_argument("-a", "--analysis", action="store_true", help="Include statistics analysis")
-    parser.add_argument("-t", "--threshold", help="Threshold for comparison")
+    parser.add_argument(
+        "-i",
+        "--inputs",
+        nargs="+",
+        required=True,
+        metavar="VCF",
+        help="input VCFs, as CALLER=PATH or bare paths whose file name contains the caller name",
+    )
+    profile = parser.add_mutually_exclusive_group(required=True)
+    profile.add_argument(
+        "-s",
+        "--sample",
+        choices=bundled_profile_names(),
+        help="use a bundled profile",
+    )
+    profile.add_argument("--profile", help="path to a profile TOML file")
+    parser.add_argument("-o", "--output", required=True, help="output folder")
+    parser.add_argument("-g", "--gold", help="gold standard VCF")
+    parser.add_argument(
+        "-a", "--analysis", action="store_true", help="label calls and report statistics"
+    )
+    parser.add_argument("-t", "--threshold", type=int, help="position tolerance for comparison")
     return parser
 
 
-def main(argv=None):
-    vista(build_parser().parse_args(argv))
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if args.analysis and (args.gold is None or args.threshold is None):
+        parser.error("--analysis requires --gold and --threshold")
+    try:
+        profile = load_profile(args.profile or args.sample)
+        inputs = resolve_inputs(args.inputs, profile)
+        run(inputs, profile, args.output, args.analysis, args.gold, args.threshold)
+    except (ValueError, OSError) as exc:  # ConfigError and VcfError are ValueErrors
+        parser.error(str(exc))
+    return 0
