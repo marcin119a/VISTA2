@@ -7,7 +7,7 @@ name = "vista"
 version = "0.1.0"
 description = "VISTA: An integrated framework for structural variant discovery"
 readme = "README.md"
-requires-python = ">=3.8"
+requires-python = ">=3.10"
 dependencies = [
     "tomli; python_version < '3.11'",
 ]
@@ -40,7 +40,7 @@ testpaths = ["tests"]
 pythonpath = ["."]
 
 [tool.coverage.run]
-source = ["."]
+source = ["vista"]
 omit = ["tests/*"]
 patch = ["subprocess"]
 

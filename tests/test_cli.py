@@ -1,5 +1,6 @@
 """Tests for the command line: python -m vista."""
 
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -93,7 +94,7 @@ def test_python_dash_m_vista_runs_from_any_directory(tmp_path):
     result = subprocess.run(
         [sys.executable, "-m", "vista", "-i", *make_vcfs(tmp_path), "-s", "human", "-o", str(out)],
         cwd=tmp_path,
-        env={"PYTHONPATH": str(Path(__file__).resolve().parent.parent)},
+        env={**os.environ, "PYTHONPATH": str(Path(__file__).resolve().parent.parent)},
         capture_output=True,
         text=True,
     )
