@@ -17,6 +17,8 @@ dependencies = [
 test = [
     "pytest",
     "pytest-cov",
+    "ruff",
+    "black",
 ]
 
 [tool.setuptools]
@@ -32,3 +34,12 @@ pythonpath = [".", "scripts"]
 source = ["."]
 omit = ["tests/*"]
 patch = ["subprocess"]
+
+[tool.black]
+line-length = 100
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

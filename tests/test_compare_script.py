@@ -1,4 +1,5 @@
 """compare_script.py runs at import time (no main guard), so it is tested as a subprocess."""
+
 import subprocess
 import sys
 from pathlib import Path
@@ -13,7 +14,7 @@ def run_compare(tmp_path, software, gold, threshold):
     gd = write_vcf(tmp_path / "gold.vcf", gold)
     out = tmp_path / "out.vcf"
     subprocess.run([sys.executable, str(SCRIPT), str(threshold), sw, gd, str(out)], check=True)
-    return [l.split() for l in out.read_text().splitlines() if not l.startswith("#")]
+    return [ln.split() for ln in out.read_text().splitlines() if not ln.startswith("#")]
 
 
 def test_matching_call_is_tp_and_unmatched_is_fp(tmp_path):

@@ -1,0 +1,49 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: pip
+
+      - name: Install linters
+        run: python -m pip install ruff black
+
+      # Only tests/ is linted for now; the original scripts are not formatted yet.
+      - name: Ruff
+        run: ruff check tests
+
+      - name: Black
+        run: black --check tests
+
+  pytest:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.14"]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      # PyVCF is not installed on purpose: the current tests do not import it
+      # (it only fails to build on recent setuptools).
+      - name: Install test dependencies
+        run: python -m pip install pytest pytest-cov
+
+      - name: Run tests
+        run: python -m pytest --cov --cov-report=term-missing
