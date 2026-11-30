@@ -1,4 +1,4 @@
-"""compare_script.py wykonuje się przy imporcie (brak main), więc testujemy go jako proces."""
+"""compare_script.py runs at import time (no main guard), so it is tested as a subprocess."""
 import subprocess
 import sys
 from pathlib import Path

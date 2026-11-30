@@ -1,4 +1,4 @@
-"""Testy vista.py (CLI/orchestracja). subprocess jest mockowany - nie uruchamiamy prawdziwych skryptów."""
+"""Tests for vista.py (CLI/orchestration). subprocess is mocked - the real scripts are not run."""
 import argparse
 
 import pytest
@@ -61,7 +61,7 @@ def test_vista_requires_at_least_four_inputs():
     ],
 )
 def test_vista_passes_inputs_to_merge_in_fixed_tool_order(monkeypatch, sample, tools):
-    # Kolejność ma znaczenie: vista_merge.py przypisuje zakres SVLEN wg pozycji pliku.
+    # Order matters: vista_merge.py assigns the SVLEN range by file position.
     merged = {}
     monkeypatch.setattr(vista, "merge_vcfs", lambda files, s, out: merged.update(files=files, sample=s, out=out))
     shuffled = [f"{t}.vcf" for t in reversed(tools)]

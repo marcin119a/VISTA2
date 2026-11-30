@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vista"
+version = "0.1.0"
+description = "VISTA: An integrated framework for structural variant discovery"
+readme = "README.md"
+requires-python = ">=3.8"
+dependencies = [
+    "PyVCF",
+    "matplotlib",
+]
+
+[project.optional-dependencies]
+test = [
+    "pytest",
+    "pytest-cov",
+]
+
+[tool.setuptools]
+# The scripts run from the repo root (vista.py calls scripts/*.py by relative path),
+# so no modules are packaged - this file is for dependencies and tooling only.
+py-modules = []
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "scripts"]
+
+[tool.coverage.run]
+source = ["."]
+omit = ["tests/*"]
+patch = ["subprocess"]
