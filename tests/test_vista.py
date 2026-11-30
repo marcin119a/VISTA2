@@ -4,7 +4,7 @@ import argparse
 
 import pytest
 
-import vista
+from vista import cli as vista
 
 
 def make_args(**kw):

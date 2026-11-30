@@ -55,19 +55,20 @@ def vista(args):
             raise ValueError("Missing Gold Standard or threshold number!")
         analyze_vcfs(args.gold, args.threshold, args.output)
         
-if __name__ == "__main__":
+def build_parser():
     parser = argparse.ArgumentParser(
-        description="Run VISTA \n Command: python vista.py -i [MANTA VCF] [LUMPY VCF] [DELLY VCF] [GENOMESTRIP VCF] [CLEVER VCF] [POPDEL VCF] [OCTOPUS VCF] -s [mouse or human] -o [output folder]\n Note: Input files' tool names should be all in lowercase",
+        description="Run VISTA \n Command: python -m vista -i [MANTA VCF] [LUMPY VCF] [DELLY VCF] [GENOMESTRIP VCF] [CLEVER VCF] [POPDEL VCF] [OCTOPUS VCF] -s [mouse or human] -o [output folder]\n Note: Input files' tool names should be all in lowercase",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
-    
+
     parser.add_argument("-i", "--inputs", nargs="+", required=True, help="Input VCF files")
     parser.add_argument("-s", "--sample", required=True, choices=["mouse", "human"], help="Sample type")
     parser.add_argument("-o", "--output", required=True, help="Output folder path")
     parser.add_argument("-g", "--gold", help="Input gold standard VCF")
     parser.add_argument("-a", "--analysis", action="store_true", help="Include statistics analysis")
     parser.add_argument("-t", "--threshold", help="Threshold for comparison")
+    return parser
 
-    args = parser.parse_args()
-    vista(args)
-    
+
+def main(argv=None):
+    vista(build_parser().parse_args(argv))

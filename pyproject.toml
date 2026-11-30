@@ -22,9 +22,9 @@ test = [
 ]
 
 [tool.setuptools]
-# The scripts run from the repo root (vista.py calls scripts/*.py by relative path),
-# so no modules are packaged - this file is for dependencies and tooling only.
-py-modules = []
+# Until the legacy scripts are folded into the package, run from the repo root
+# (the CLI still calls scripts/*.py by relative path).
+packages = ["vista"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
