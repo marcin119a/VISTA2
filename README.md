@@ -5,40 +5,91 @@ VISTA is an integrated SV calling framework that leverages results of individual
 ## Installation
 
 ```shell
-git clone https://github.com/Addicted-to-coding/VISTA/tree/main
-cd VISTA
+git clone https://github.com/marcin119a/VISTA2.git
+cd VISTA2
+pip install -e .
 ```
 
-## Prerequisites
-- python 3.8
-
-```shell
-pip install PyVCF
-pip install matplotlib
-```
+Requires Python 3.10+ and has no third-party runtime dependencies (`tomli` is installed on Python < 3.11).
+The plotting helpers in `scripts/` need `pip install -e ".[analysis]"`.
 
 ## Usage
 
-`python vista.py -i [MANTA VCF] [LUMPY VCF] [DELLY VCF] [GENOMESTRIP VCF] [CLEVER VCF] [POPDEL VCF] [OCTOPUS VCF] -s [mouse or human] -o [output folder]`
+```shell
+python -m vista -i [VCF ...] -s [human|mouse] -o [output folder]
+```
 
-- Note: Input files' tool names should be all in lowercase
+Each input VCF belongs to one caller of the selected profile. Name the caller explicitly with
+`CALLER=PATH`, or pass a bare path whose **file name** contains the caller name (case-insensitive).
 
-## EXAMPLE
+## Examples
 
-- `python vista.py -i manta_HG002.vcf delly_HG002.vcf genomestrip_HG002.vcf octopus_HG002.vcf -o ./results -s human`
+```shell
+# bundled human profile (octopus, manta, delly, genomestrip), callers inferred from file names
+python -m vista -s human -o results -i manta_HG002.vcf delly_HG002.vcf genomestrip_HG002.vcf octopus_HG002.vcf
 
-## Command-line Options
+# same, naming the callers explicitly
+python -m vista -s human -o results -i manta=a.vcf delly=b.vcf genomestrip=c.vcf octopus=d.vcf
+
+# your own callers, described in a profile file
+python -m vista --profile my_profile.toml -o results -i gridss=a.vcf sniffles=b.vcf
+
+# label calls against a gold standard and write summary.txt
+python -m vista -s human -o results -i ... -g gold.vcf -a -t 100
+```
+
+## Command-line options
 
 - `-h, --help`: Show the help message and exit.
+- `-i, --inputs`: Input VCF files, as `CALLER=PATH` or bare paths.
+- `-s, --sample`: Use a bundled profile: `human` or `mouse`.
+- `--profile`: Use a custom profile TOML file instead of `-s`.
+- `-o, --output`: Output folder (created if missing).
+- `-g, --gold`: Gold standard VCF.
+- `-a, --analysis`: Label calls TP/FP against the gold standard and report statistics (needs `-g` and `-t`).
+- `-t, --threshold`: Position tolerance for the comparison (exclusive).
 
-- `-i INPUTS, --inputs`: Input VCF files to be merged
+Outputs: `VISTA.vcf` (merged calls), and with `-a` also `modified_VISTA_<threshold>.vcf` (calls flagged
+`FLAG=TP`/`FLAG=FP`) and `summary.txt` (F-score, precision, sensitivity).
 
-- `-s SAMPLE, --sample`: Specify the sample type, either "mouse" or "human"
+## Profiles
 
-- `-o OUTPUT, --output`: Ouptut folder where VISTA will be saved
+A profile says which callers VISTA merges and which SV length (`SVLEN`) range each one contributes.
+Swapping a tool, or adding one, is a change to a TOML file, not to the code. The bundled profiles live in
+[`vista/profiles/`](vista/profiles).
 
-- `-g GOLD, --gold`: Provide the path to gold standard VCF file
+```toml
+name = "custom"
+chromosomes = [1, 2, "X"]        # optional, used by the TP/FP comparison; default 1-22
 
-- `-a, --analysis`: If this flag is included, it reports statistics
+[[callers]]
+name = "gridss"                  # the CALLER in CALLER=PATH
+min_svlen = 50                   # inclusive
+max_svlen = 500                  # exclusive; omit for an open-ended range
+svlen_field = "SVLEN"            # optional: INFO key holding the length
+abs_svlen = true                 # optional: take |SVLEN| (many callers report deletions as negative)
 
-- `-t, --threshold`: threshold number for comparison
+[[callers]]
+name = "sniffles"
+min_svlen = 500
+```
+
+Profiles are validated when loaded: caller names must be unique, `max_svlen` must exceed `min_svlen`, ranges
+must not overlap, and unknown keys are rejected rather than silently ignored.
+
+## Differences from the pre-profile versions
+
+- The tool is run as `python -m vista` (there is no `vista.py` any more) and works from any directory.
+- A length exactly on a range boundary (100, 500, 1000 in the bundled profiles) is taken from **one** caller.
+  Previously both neighbouring callers contributed it, so the record appeared twice in `VISTA.vcf` and
+  sensitivity could exceed 1.
+- INFO fields are read by name (`SVLEN`, `END`) instead of by position, and the compared VCF is tab-separated.
+- `PyVCF` is no longer required, and a run with no calls reports 0.0 instead of crashing.
+
+## Development
+
+```shell
+pip install -e ".[test]"
+pytest --cov
+ruff check vista tests && black --check vista tests
+```
